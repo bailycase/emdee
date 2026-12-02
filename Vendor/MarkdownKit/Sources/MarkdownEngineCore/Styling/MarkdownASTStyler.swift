@@ -508,7 +508,12 @@ enum MarkdownASTStyler {
     /// relative paths (`Notes/Idea.md`, `#heading`) are kept as written, so
     /// `onLinkClick` gets the destination; a bare `www.` host becomes https.
     static func linkURL(_ destination: String) -> URL? {
-        let trimmed = destination.trimmingCharacters(in: .whitespaces)
+        var trimmed = destination.trimmingCharacters(in: .whitespaces)
+        // `(docs/a.md "Title")`: the destination ends before an optional quoted title.
+        // An unquoted space, as in `(My Notes.md)`, stays part of the path.
+        if let match = trimmed.wholeMatch(of: #/(\S+)\s+("[^"]*"|'[^']*'|\([^)]*\))/#) {
+            trimmed = String(match.1)
+        }
         if trimmed.lowercased().hasPrefix("www.") { return URL(string: "https://\(trimmed)") }
         return URL(string: trimmed)
     }

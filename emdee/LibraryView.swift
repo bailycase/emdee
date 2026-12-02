@@ -10,6 +10,8 @@ struct LibraryView: View {
     @State private var file: MarkdownFile?
     @State private var query = ""
     @State private var importing = false
+    /// A linked file emdee can't read yet, which the Open panel shows so the user can allow it.
+    @State private var linkedFile: URL?
     @State private var columns = NavigationSplitViewVisibility.automatic
     @State private var failure: Failure?
     /// Squat windows (iPhone Duo, iPad, iPhone in landscape) put controls in a trailing rail.
@@ -40,6 +42,7 @@ struct LibraryView: View {
                     recent: recents.files.first { $0.id == selection },
                     chrome: chrome,
                     openFile: openFile,
+                    openLinkedFile: openLinkedFile,
                     back: collapsed ? { selection = nil } : nil,
                     sidebar: collapsed ? nil : SidebarToggle(hidden: columns == .detailOnly) {
                         columns = columns == .detailOnly ? .all : .detailOnly
@@ -70,6 +73,9 @@ struct LibraryView: View {
             case .failure(let error): failure = Failure(title: "Couldn't Open File", message: error.localizedDescription)
             }
         }
+        .fileDialogDefaultDirectory(linkedFile?.deletingLastPathComponent())
+        .fileDialogMessage(linkedFile.map { Text("Choose \($0.lastPathComponent) to open it in emdee.") })
+        .onChange(of: importing) { if !$1 { linkedFile = nil } }
         .alert(failure?.title ?? "", isPresented: Binding { failure != nil } set: { if !$0 { failure = nil } }, presenting: failure) { failure in
             if let id = failure.recent {
                 Button("Remove from Recents", role: .destructive) { recents.remove(id) }
@@ -85,6 +91,21 @@ struct LibraryView: View {
     }
 
     private func openFile() { importing = true }
+
+    /// Shows a Markdown file a link points to. The sandbox lets emdee read only files the
+    /// user chose, so one it can't read yet goes through the Open panel, in its folder.
+    private func openLinkedFile(_ url: URL) {
+        // Resolving the bookmark confirms the recent is still this file, not one renamed away.
+        if let recent = recents.files.first(where: { $0.path == url.path }),
+           (try? recents.url(for: recent.id))?.path == url.path {
+            selection = recent.id
+        } else if FileManager.default.isReadableFile(atPath: url.path) {
+            open(url)
+        } else {
+            linkedFile = url
+            importing = true
+        }
+    }
 
     /// Adds a file picked or sent from Finder or Files to Recents, then shows it.
     private func open(_ url: URL) {

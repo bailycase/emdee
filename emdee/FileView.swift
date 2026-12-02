@@ -1,5 +1,6 @@
 import MarkdownEngine
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// One open file, always editable. MarkdownEngine styles the Markdown as it is typed.
 struct FileView: View {
@@ -7,6 +8,8 @@ struct FileView: View {
     let recent: RecentFile?
     let chrome: Chrome
     let openFile: () -> Void
+    /// Opens another Markdown file in emdee, from a link in this one.
+    let openLinkedFile: (URL) -> Void
     /// Rail only: back to Recents when the split view is collapsed.
     let back: (() -> Void)?
     /// Rail only: show or hide Recents when the split view is expanded.
@@ -14,6 +17,7 @@ struct FileView: View {
 
     @Environment(Recents.self) private var recents
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @State private var saveError: String?
     @State private var margin = Theme.columnPadding
     @State private var controller = MarkdownEditorController()
@@ -29,7 +33,8 @@ struct FileView: View {
                 fontName: MarkdownFontName.system,
                 fontSize: Theme.bodySize,
                 documentId: file.url.absoluteString,
-                controller: controller
+                controller: controller,
+                onLinkClick: openLink
             )
             .accessibilityLabel(file.name)
         }
@@ -61,6 +66,16 @@ struct FileView: View {
         if chrome == .rail { return [folder, recent?.when()].compactMap(\.self).joined(separator: " · ") }
         let words = file.wordCount
         return "\(folder) · \(words) \(words == 1 ? "word" : "words")\(file.isDirty ? " · Edited" : "")"
+    }
+
+    /// Markdown files open here; web pages and other files open in their own apps.
+    private func openLink(_ link: String) {
+        guard let url = file.destination(of: link) else { return }
+        if url.isFileURL, UTType(filenameExtension: url.pathExtension)?.conforms(to: .markdown) == true {
+            openLinkedFile(url)
+        } else {
+            openURL(url)
+        }
     }
 
     private func save() {

@@ -21,6 +21,18 @@ try MainActor.assumeIsolated {
     try file.save()
     let saved = try Data(contentsOf: url)
     precondition(!file.isDirty && saved == Data(edited.utf8))
+
+    // Links resolve from the file's folder; a link within the file goes nowhere.
+    let folder = url.deletingLastPathComponent()
+    precondition(file.destination(of: "docs/releases.md") == folder.appending(path: "docs/releases.md"))
+    precondition(file.destination(of: "../My%20Notes.md#install")?.path == folder.deletingLastPathComponent().appending(path: "My Notes.md").path)
+    precondition(file.destination(of: "https://example.com/a.md") == URL(string: "https://example.com/a.md"))
+    precondition(file.destination(of: "#install") == nil && file.destination(of: url.lastPathComponent) == nil)
+    // Symlinked folders keep the path Recents has, or the same file would be listed twice.
+    let linked = URL(filePath: "/private/tmp/\(UUID().uuidString).md")
+    try Data().write(to: linked)
+    defer { try? FileManager.default.removeItem(at: linked) }
+    precondition(file.destination(of: "/private/tmp/\(linked.lastPathComponent)")?.path == linked.path)
 }
 
 // Recents: grouped by day, newest first, with paths shown the way people know them.
