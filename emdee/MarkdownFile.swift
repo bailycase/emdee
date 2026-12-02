@@ -25,6 +25,18 @@ import SwiftUI
 
     var name: String { url.lastPathComponent }
 
+    /// Where a link in this file goes, with relative paths such as `docs/releases.md` or
+    /// `../README.md#install` resolved against this file's folder. Nil for a link within
+    /// this file, which has nowhere else to go.
+    func destination(of link: String) -> URL? {
+        guard let target = URL(string: link, relativeTo: url)?.absoluteURL else { return nil }
+        guard target.isFileURL else { return target }
+        // Drop the fragment and any `..`, but don't resolve symlinks such as /tmp, so the
+        // path matches the one Recents keeps.
+        let file = URL(filePath: target.path(percentEncoded: false)).standardized
+        return file.path == url.standardized.path ? nil : file
+    }
+
     init(url: URL) throws {
         scoped = url.startAccessingSecurityScopedResource()
         self.url = url
