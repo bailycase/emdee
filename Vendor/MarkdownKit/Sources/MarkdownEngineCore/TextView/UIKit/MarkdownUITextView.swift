@@ -63,6 +63,7 @@ final class MarkdownUITextView: UITextView {
         textContainer.lineFragmentPadding = 0
 
         addGestureRecognizer(checkboxTap)
+        addGestureRecognizer(linkTap)
         textDropDelegate = self
 
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _: UITraitCollection) in
@@ -134,12 +135,40 @@ final class MarkdownUITextView: UITextView {
         mdReplace(range, with: checked ? "[ ]" : "[x]")
         (delegate as? MarkdownUICoordinator)?.textChanged(self)
     }
+
+    // MARK: Links
+
+    /// An editable UITextView places the caret on a tapped link instead of running its
+    /// primary action, so a tap on a rendered link goes to `onLinkClick` here, as a click
+    /// does on the Mac. The `.link` attribute is only set while the link isn't being
+    /// edited, so a tap on its revealed source still moves the caret.
+    private lazy var linkTap: UITapGestureRecognizer = {
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleLinkTap(_:)))
+        tap.delegate = self
+        return tap
+    }()
+
+    private func link(at point: CGPoint) -> URL? {
+        guard (delegate as? MarkdownUICoordinator)?.onLinkClick != nil,
+              let range = characterRange(at: point) else { return nil }
+        let index = offset(from: beginningOfDocument, to: range.start)
+        guard index < textStorage.length else { return nil }
+        return textStorage.attribute(.link, at: index, effectiveRange: nil) as? URL
+    }
+
+    @objc private func handleLinkTap(_ gesture: UITapGestureRecognizer) {
+        guard let url = link(at: gesture.location(in: self)) else { return }
+        (delegate as? MarkdownUICoordinator)?.onLinkClick?(url.absoluteString)
+    }
 }
 
 extension MarkdownUITextView: UIGestureRecognizerDelegate {
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         if gestureRecognizer === checkboxTap {
             return checkboxRange(at: gestureRecognizer.location(in: self)) != nil
+        }
+        if gestureRecognizer === linkTap {
+            return link(at: gestureRecognizer.location(in: self)) != nil
         }
         return super.gestureRecognizerShouldBegin(gestureRecognizer)
     }

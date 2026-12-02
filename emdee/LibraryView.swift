@@ -95,7 +95,9 @@ struct LibraryView: View {
     /// Shows a Markdown file a link points to. The sandbox lets emdee read only files the
     /// user chose, so one it can't read yet goes through the Open panel, in its folder.
     private func openLinkedFile(_ url: URL) {
-        if let recent = recents.files.first(where: { $0.path == url.path }) {
+        // Resolving the bookmark confirms the recent is still this file, not one renamed away.
+        if let recent = recents.files.first(where: { $0.path == url.path }),
+           (try? recents.url(for: recent.id))?.path == url.path {
             selection = recent.id
         } else if FileManager.default.isReadableFile(atPath: url.path) {
             open(url)
