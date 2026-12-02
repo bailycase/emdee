@@ -3,14 +3,14 @@
     <channel>
         <title>emdee</title>
         <item>
-            <title>0.1.3</title>
-            <pubDate>Thu, 19 Nov 2026 17:21:05 +0000</pubDate>
+            <title>0.1.4</title>
+            <pubDate>Wed, 02 Dec 2026 15:19:44 +0000</pubDate>
             <link>https://github.com/bailycase/emdee</link>
-            <sparkle:version>5</sparkle:version>
-            <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
+            <sparkle:version>6</sparkle:version>
+            <sparkle:shortVersionString>0.1.4</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
             <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
-            <enclosure url="https://github.com/bailycase/emdee/releases/download/v0.1.3/emdee.dmg" length="3262671" type="application/octet-stream" sparkle:edSignature="EkYw0yRDzOBUOFLCaGJGreT5PEGdgH23024N8Za6aFhK+7MtPxsKLkuG6FoiMw0av9zQvWKjWorU6+SgT4aCCA=="/>
+            <enclosure url="https://github.com/bailycase/emdee/releases/download/v0.1.4/emdee.dmg" length="3271002" type="application/octet-stream" sparkle:edSignature="rzzjd2gpEgcA2wvDlfnd2GRSECT9hPxp4uT8DLGmjhJW85//JOFmYlCRvvU0NRY+fyQSwviwwgFI3zvgW4JUDw=="/>
         </item>
     </channel>
 </rss>
